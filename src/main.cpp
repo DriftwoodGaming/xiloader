@@ -297,7 +297,13 @@ bool SetProfileServerPort(uint16_t profileServerPort)
         return false;
     }
 
-    auto profileServerPortAddress2 = (DWORD)xiloader::functions::FindPattern(module, (BYTE*)"\x66\xC7\x05\xBA\x4A\x3F\x04\x14\xC8", "xxxxx??xx"); // This pattern changed slightly on a few month old polcore, it used to be a total match but some bytes changed.
+    // The instruction is `mov word ptr [imm32], 0xC814` — opcode 66 C7 05, a 4-byte
+    // absolute data address, then the port immediate (0xC814 = 51220, PlayOnline's
+    // stock lobby-view port). The address operand is wherever the linker put that
+    // global for a given polcore build, so every byte of it must be wildcarded:
+    // masks that pinned any of it broke whenever Square Enix shipped a new viewer
+    // ("Failed to locate profileServerPortAddress2!" on otherwise-fine installs).
+    auto profileServerPortAddress2 = (DWORD)xiloader::functions::FindPattern(module, (BYTE*)"\x66\xC7\x05\xBA\x4A\x3F\x04\x14\xC8", "xxx????xx");
     if (profileServerPortAddress2 == 0)
     {
         xiloader::console::output(xiloader::color::error, "Failed to locate profileServerPortAddress2!");
